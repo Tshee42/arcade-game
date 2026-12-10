@@ -190,6 +190,31 @@
                 color: #fca311;
                 font-weight: bold;
             }
+            body, button, .hole {
+                touch-action: manipulation;
+            }
+            @media (pointer: coarse) {
+                .grid {
+                    cursor: pointer;
+                }
+                #hammer {
+                    display: none !important;
+                }
+            }
+            @media (max-width: 500px) {
+                h1 {
+                    font-size: 1.6rem;
+                }
+                .scoreboard {
+                    gap: 12px;
+                    font-size: 0.95rem;
+                    padding: 10px 14px;
+                }
+                .grid {
+                    gap: 10px;
+                    padding: 14px;
+                }
+            }
         </style>
     </head>
     <body>
@@ -355,17 +380,17 @@
             function buildGrid() {
                 const level = difficulties[difficultySelect.value];
                 const totalHoles = level.cols * level.cols;
-                gridEl.style.gridTemplateColumns = `repeat(${level.cols}, ${level.size}px)`;
-                gridEl.style.gridTemplateRows = `repeat(${level.cols}, ${level.size}px)`;
-                gridEl.innerHtml = '';
+                const maxBoardWidth = Math.min(window.innerWidth - 68, level.cols * level.size);
+                const holeSize = Math.floor(maxBoardWidth / level.cols);
+                gridEl.style.gridTemplateColumns =`repeat(${level.cols}, ${holesSize}px)`;
+                gridEl.style.gridTemplateRows = `repeat(${level.cols}, ${holesSize}px)`;
+                gridEl.innerHTML = '';
                 for (let i = 0; i < totalHoles; i++) {
                     const hole = document.createElement('div');
                     hole.classList.add('hole');
                     const mole = document.createElement('div');
                     mole.classList.add('mole');
-                    mole.innerHTML = svgs.normal;
-                    mole.addEventListener('mousedown', whack);
-                    mole.addEventListener('touchstart', whack, { passive: true});
+                    mole.addEventListener('pointerdown', whack);
                     hole.appendChild(mole);
                     gridEl.appendChild(hole);
                 }
@@ -492,6 +517,9 @@
                 soundBtn.addEventListener('click', () => {
                     soundEnabled = !soundEnabled;
                     soundBtn.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+                });
+                window.addEventListener('resize', () => {
+                    if (timeUp || !countdownTimer) buildGrid();
                 });
                 buildGrid();
         </script>
