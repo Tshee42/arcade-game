@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Whack-a-Mole Arcade</title>
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            }
+            body {
+                background-color: #1a1a2e;
+                color: #ffffff;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-height: 100vh;
+                padding: 20px;
+                overflow-x: hidden;
+            }
+            h1 {
+                font-size: 2.2rem;
+                margin-bottom: 12px;
+                color: #fca311;
+                text-transform: uppercase;
+                letter-spacing: 2px;
+                text-shadow: 0 3px 10px rgba(252, 163, 17, 0.3);
+                text-align: center;
+            }
+            .scoreboard {
+                display: flex;
+                gap: 20px;
+                font-size: 1.15rem;
+                margin-bottom: 15px;
+                background: #16213e;
+                padding: 12px 24px;
+                border-radius: 10px;
+                border: 2px solid #0f3460;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            .scoreboard span {
+                font-weight: bold;
+                color: #fca311;
+            }
+            .controls {
+                display: flex;
+                gap: 12px;
+                margin-bottom: 20px;
+                align-items: center;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            select, button {
+                padding: 10px 18px;
+                font-size: 1rem;
+                font-weight: bold;
+                border-radius: 8px;
+                border: none;
+                cursor: pointer;
+            }
+            select {
+                background-color: #16213e;
+                color: #ffffff;
+                border: 2px solid #0f3460;
+            }
+            button {
+                color: #1a1a2e;
+                background-color: #fca311;
+                transition: transform 0.1s, background-color 0.2s;
+            }
+            button:hover:not(:disabled) {
+                background-color: #ffb703;
+            }
+            button:active:not(:disabled) {
+                transform: scale(0.95);
+            }
+            button:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+            .btn-secondary {
+                background-color: #0f3460;
+                color: #ffffff;
+            }
+            .btn-secondary:hover:not(:disabled) {
+                background-color: #1b4b8a;
+            }
+            .grid {
+                display: grid;
+                gap: 14px;
+                background-color: #0f3460;
+                padding: 20px;
+                border-radius: 16px;
+                box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+                cursor: none;
+                position: relative;
+            }
+            .hole {
+                background-color: #121222;
+                border-radius: 50%;
+                position: relative;
+                overflow: hidden;
+                border: 4px solid #e94560;
+                box-shadow: inset 0 8px 15px rgba(0, 0, 0, 0.8);
+            }
+            .mole {
+                width: 82%;
+                height: 85%;
+                position: absolute;
+                bottom: -100%;
+                left: 9%;
+                transition: bottom 0.14s ease-out, transform 0.08s;
+                display: flex;
+                align-items: flex-end;
+                justify-content: center;
+                user-select: none;
+            }
+            .mole svg {
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+            }
+            .hole.up .mole {
+                bottom: 0;
+            }
+            .hole.whacked .mole {
+                transform: scale(0.85) translateY(15%);
+                filter: brightness(1.5);
+            }
+            .floating-text {
+                position: fixed;
+                font-weight: bold;
+                font-size: 1.3rem;
+                pointer-events: none;
+                animation: floatUp 0.7s ease-out fowards;
+                z-index: 999;
+                text-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
+            }
+            @keyframes floatUp {
+                0% { opacity: 1; transform: translateY(0) scale(1); }
+                100% { opacity: 0; transform: translateY(-45px) scale(1.2);}
+            }
+            /* Custom Animated Hammer */
+            #hammer {
+                position: fixed;
+                width: 65px;
+                height: 65px;
+                pointer-events: none;
+                z-index: 1000;
+                transform-origin: bottom right;
+                transform: translate(-30%, -60%) rotate(0deg);
+                transition: transform 0.06s ease-out;
+                display: none;
+            }
+            #hammer.swing {
+                transform: translate(-30%, -60%) rotate(-55deg);
+            }
+            .legend {
+                display: flex;
+                gap: 18px;
+                margin-top: 15px;
+                font-size: 0.9rem;
+                color: #cbd5e1;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            .message-banner {
+                margin-top: 12px;
+                height: 24px;
+                font-size: 1.1rem;
+                font-weight: bold;
+                color: #4cc9f0;
+                text-align: center;
+            }
+            footer{
+                margin-top: 28px;
+                padding-top: 12px;
+                border-top: 1px solid #0f3460;
+                font-size: 0.9rem;
+                color: #94a3b8;
+                letter-spacing: 0.5px;
+                text-align: center;
+            }
+            footer span {
+                color: #fca311;
+                font-weight: bold;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Whack-a-Mole Arcade</h1>
+        <div class="scoreboard">
+            <div>Score: <span id="score">0</span></div>
+            <div>Combo: <span id="combo">0</span>x</div>
+            <div>High Score: <span id="high-score">0</span></div>
+            <div>Time: <span id="time-left">30</span></div>
+        </div>
+        <div class="controls">
+            <select id="difficulty">
+                <option value="easy">Easy (3x3 -Chill)</option>
+                <option value="medium" selected>Medium (3x3 - Arcade)</option>
+                <option value="hard">Hard (4x4 - Frenzy)</option>
+            </select>
+            <button id="start-btn">Start Game</button>
+            <button id="sound-btn" class="btn-secondary">Sound: ON</button>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="legend">
+            <span>Normal Mole: +1 pt</span>
+            <span>Golden Mole: +3 pts</span>
+            <span>Bomb: -3 pts &amp; resets combo</span>
+        </div>
+        <div class="message-banner" id="message"></div>
+        <footer>
+            Designed by <span>TsheeDesign Studio</span> &copy; 2026
+        </footer>
+        <div id="hammer">
+            <svg viewBox="0 0 100 100">
+                <rect x="65" y="35" width="12" height="58" rx="5" transform="rotate(-35 65 35)" fill="#c87d55" stroke="#582f0e" stroke-width="3"/>
+                    <rect x="18" y="15" width="54" height="30" rx="6" transform="rotate(-35 45 30)" fill="#e94560" stroke="#1a1a2e" stroke-width="3"/>
+                    <rect x="24" y="19" width="42" height="8" rx="3" transform="rotate(-35 45 30)" fill="#ff758f"/>
+            </svg>
+        </div>
+        <script>
+            const gridEl = document.getElementById('grid');
+            const scoreDisplay = document.getElementById('score');
+            const comboDisplay = document.getElementById('combo');
+            const highScoreDisplay = document.getElementById('high-score');
+            const timeLeftDisplay = document.getElementById('time-left');
+            const startBtn = document.getElementById('start-btn');
+            const soundBtn = document.getElementById('sound-btn');
+            const difficultySelect = document.getElementById('difficulty');
+            const messageEl = document.getElementById('message');
+            const hammerEl = document.getElementById('hammer');
+            const svgs = {
+                normal: `
+                <svg viewBox="0 0 100 100">
+                    <path d="M18 100 C18 40, 82 40, 82 100 Z" fill="#9c6644" stroke="#582f0e" stroke-width="4"/>
+                    <path d="M32 100 C32 62, 68 62, 68 100 Z" fill="#ddb892"/>
+                    <circle cx="38" cy="48" r="5" fill="#1a1a2e"/>
+                    <circle cx="62" cy="48" r="5" fill="#1a1a2e"/>
+                    <circle cx="36" cy="46" r="1.5" fill="#ffffff"/>
+                    <circle cx="60" cy="46" r="1.5" fill="#ffffff"/>
+                    <ellipse cx="50" cy="58" rx="9" ry="6" fill="#ff758f"/>
+                    <line x1="15" y1="56" x2="32" y2="58" stroke="#582f0e" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="15" y1="64" x2="32" y2="62" stroke="#582f0e" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="85" y1="56" x2="68" y2="58" stroke="#582f0e" stroke-width="2.5" stroke-linecap="round"/>
+                    <rect x="45" y="65" width="4.5" height="7" rx="1" fill="#ffffff"/>
+                    <rect x="50.5" y="65" width="4.5" height="7" rx="1" fill="#ffffff"/>
+                    </svg>`,
+                    golden: `
+                    <svg viewBox="0 0 100 100">
+                        <path d="M18 100 C18 40, 82 40, 82 100 Z" fill="#ffd166" stroke="#b58300" stroke-width="4"/>
+                        <path d="M32 100 C32 62, 68 62, 68 100 Z" fill="#fff3b0"/>
+                        <polygon points="34,26 40,12 50,22 60,12 66,26" fill="#fca311" stroke="#b58300" stroke-width="2"/>
+                        <circle cx="38" cy="48" r="5" fill="#1a1a2e"/>
+                        <circle cx="62" cy="48" r="5" fill="1a1a2e"/>
+                        <ellipse cx="50" cy="58" rx="9" ry="6" fill="#e94560"/>
+                        <rect x="45" y="65" width="4.5" height="7" rx="1" fill="#ffffff"/>
+                        <rect x="50.5" y="65" width="4.5" height="7" rx="1" fill="#ffffff"/>
+                        </svg>`,
+                        bomb: `
+                        <svg viewBox="0 0 100 100">
+                            <path d="M50 32 Q55 15 68 15" fill="none" stroke="#ddb892" stroke-width="4" stroke-linecap="round"/>
+                            <circle cx="70" cy="15" r="5" fill="#fca311"/>
+                            <circle cx="50" cy="65" r="32" fill="#2b2d42" stroke="#000000" stroke-width="4"/>
+                            <rect x="42" y="28" width="16" height="8" rx="2" fill="#4a4e69"/>
+                            <line x1="34" y1="56" x2="44" y2="62" stroke="#e94560" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="66" y1="56" x2="56" y2="62" stroke="#e94560" stroke-width="4"stroke-linecap="round"/>
+                            <circle cx="39" cy="64" r="3" fill="#ffffff"/>
+                            <circle cx="61" cy="64" r="3" fill="#ffffff"/>
+                            </svg>`
+            };
+            const difficulties = {
+                easy:   { cols: 3, size: 110, minTime: 800, maxTime: 1300 },
+                medium: { cols: 3, size: 110, minTime: 500, maxTime: 950 },
+                hard:   { cols: 4, size: 90, minTime: 350, maxTime: 700 },
+            };
+            let holes = [];
+            let score = 0;
+            let combo = 0;
+            let highScore = Number(localStorage.getItem('whackHighScore')) || 0;
+            let timeLeft = 30;
+            let lastHole = null;
+            let timeUp = false;
+            let countdownTimer = null;
+            let soundEnabled = true;
+            highScoreDisplay.textContent = highScore;
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            function playSound(type) {
+                if (!soundEnabled) return;
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+                if (type === 'whack') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(90, now + 0.12);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                } else if (type === 'golden') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                } else if (type === 'bomb') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.exponentialRampToValueAtTime(40, now + 0.35);
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'pop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.exponentialRampToValueAtTime(400, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'gameover') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.linearRampToValueAtTime(120, now + 0.4);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                }
+            }
+            function showFloatingText(text, x, y, color) {
+                const el = document.createElement('div');
+                el.className = 'floating-text';
+                el.textContent = text;
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.color = color;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 700);
+            }
+            function buildGrid() {
+                const level = difficulties[difficultySelect.value];
+                const totalHoles = level.cols * level.cols;
+                gridEl.style.gridTemplateColumns = `repeat(${level.cols}, ${level.size}px)`;
+                gridEl.style.gridTemplateRows = `repeat(${level.cols}, ${level.size}px)`;
+                gridEl.innerHtml = '';
+                for (let i = 0; i < totalHoles; i++) {
+                    const hole = document.createElement('div');
+                    hole.classList.add('hole');
+                    const mole = document.createElement('div');
+                    mole.classList.add('mole');
+                    mole.innerHTML = svgs.normal;
+                    mole.addEventListener('mousedown', whack);
+                    mole.addEventListener('touchstart', whack, { passive: true});
+                    hole.appendChild(mole);
+                    gridEl.appendChild(hole);
+                }
+                holes = document.querySelectorAll('.hole');
+            }
+            function randomTime(min, max) {
+                return Math.round(Math.random() * (max - min) + min);
+            }
+            function randomHole() {
+                const idx = Math.floor(Math.random() * holes.length);
+                const hole = holes[idx];
+                if (hole === lastHole) return randomHole();
+                lastHole = hole;
+                return hole;
+            }
+            function peep() {
+                const level = difficulties[difficultySelect.value];
+                const time = randomTime(level.minTime, level.maxTime);
+                const hole = randomHole();
+                const mole = hole.querySelector('.mole');
+                const roll = Math.random();
+                let type = 'normal';
+                if (roll > 0.85) type = 'bomb';
+                else if (roll > 0.70) type = 'golden';
+                hole.dataset.type = type;
+                mole.innerHTML = svgs[type];
+                hole.classList.remove('whacked');
+                hole.classList.add('up');
+                playSound('pop');
+                setTimeout(() => {
+                    if (hole.classList.contains('up') && !hole.classList.contains('whacked') && type !== 'bomb') {
+                        combo = 0;
+                        comboDisplay.textContent = combo;
+                    }
+                    hole.classList.remove('up');
+                    if (!timeUp) peep();
+                }, time);
+                }
+                function startGame() {
+                    score = 0;
+                    combo = 0;
+                    timeLeft = 30;
+                    timeUp = false;
+                    scoreDisplay.textContent = score;
+                    comboDisplay.textContent = combo;
+                    timeLeftDisplay.textContent = timeLeft;
+                    messageEl.textContent = '';
+                    startBtn.disabled = true;
+                    difficultySelect.disabled = true;
+                    clearInterval(countdownTimer);
+                    peep();
+                    countdownTimer = setInterval(() => {
+                        timeLeft--;
+                        if (timeLeft <=0) {
+                            timeLeftDisplay.textContent = 0;
+                            endGame();
+                            return;
+                        }
+                        timeLeftDisplay.textContent = timeLeft;
+                    }, 1000);
+                }
+                function endGame() {
+                    clearInterval(countdownTimer);
+                    timeUp = true;
+                    holes.forEach(hole => hole.classList.remove('up'));
+                    startBtn.disabled = false;
+                    difficultySelect.disabled = false;
+                    playSound('gameover');
+                    if (score > highScore) {
+                        highScore = score;
+                        localStorage.setItem('whackHighScore', highScore);
+                        highScoreDisplay.textContent = highScore;
+                        messageEl.textContent = `New High Score: ${score}!`;
+                    } else {
+                        messageEl.textContent = `Game Over! Final Score: ${score}`;
+                    }
+                }
+                function whack(e) {
+                    if (!e.isTrusted) return;
+                    const hole = this.parentElement;
+                    if (!hole.classList.contains('up') || hole.classList.contains('whacked')) return;
+                    const type = hole.dataset.type || 'normal';
+                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    hole.classList.add('whacked');
+                    hole.classList.remove('up');
+                    if (type === 'bomb') {
+                        score = Math.max(0, score -3);
+                        combo = 0;
+                        playSound('bomb');
+                        showFloatingText('-3 BOOM!', clientX, clientY, '#e94560');
+                    } else if (type === 'golden') {
+                        combo++;
+                        const bonus = combo >= 5 ? 4 : 3;
+                        score += bonus;
+                        playSound('golden');
+                        showFloatingText(`+${bonus} BONUS!`, clientX, clientY, '#ffd166');
+                    } else {
+                        combo++;
+                        const points = combo >= 5 ? 2 : 1;
+                        score += points;
+                        playSound('whack');
+                        showFloatingText(`+${points}`, clientX, clientY, '#4cc9f0');
+                    }
+                    scoreDisplay.textContent = score;
+                    comboDisplay.textContent = combo;
+                }
+                gridEl.addEventListener('mouseenter', () => {
+                    hammerEl.style.display = 'block';
+                });
+                gridEl.addEventListener('mouseleave', () => {
+                    hammerEl.style.display = 'none';
+                });
+                gridEl.addEventListener('mousemove', (e) => {
+                    hammerEl.style.left = `${e.clientX}px`;
+                    hammerEl.style.top = `${e.clientY}px`;
+                });
+                gridEl.addEventListener('mousedown', () => {
+                    hammerEl.classList.add('swing');
+                    setTimeout(() => hammerEl.classList.remove('swing'), 90); 
+                });
+                difficultySelect.addEventListener('change', buildGrid);
+                startBtn.addEventListener('click', startGame);
+                soundBtn.addEventListener('click', () => {
+                    soundEnabled = !soundEnabled;
+                    soundBtn.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+                });
+                buildGrid();
+        </script>
+    </body>
+</html>
